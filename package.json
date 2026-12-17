@@ -1,0 +1,11 @@
+{
+  "name": "statuslinjen",
+  "version": "1.0.0",
+  "description": "Prototype af statusmodel, automatisk SMS og statusopslag i telefonmenuen for Solée ApS (bachelorprojekt, Økonomi og IT, EK)",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test tests/statuslogik.test.js tests/konsistens.test.js"
+  }
+}

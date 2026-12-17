@@ -1,0 +1,1126 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Statuslinjen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: arbejdsbord. Telefonen til venstre, samtaleforløbet til højre, værktøjer i faner nedenunder. */
+:root{
+  --bg:#F2F4F8; --surface:#FFFFFF; --sunk:#E9EDF3; --ink:#14213A; --muted:#5A6578; --line:#D7DDE7;
+  --accent:#2443A8; --accent-ink:#FFFFFF; --accent-soft:#E5EAF8; --sun:#E3A21A;
+  --ok:#1D7A4C; --ok-soft:#E2F2EA; --warn:#9A5B00; --warn-soft:#FBEFD9; --crit:#B42318; --crit-soft:#FBE7E5;
+  --auto:#E8EEF9; --human:#EDF1EC;
+  --device:#1A2231; --screen:#0E1520; --screen-ink:#E7ECF5; --screen-muted:#8E9AB0; --key:#243046; --key-hi:#2E3B55;
+  --f-ui:"Instrument Sans", "Segoe UI", system-ui, sans-serif; --f-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D121B; --surface:#151C28; --sunk:#1B2332; --ink:#E5EAF2; --muted:#9AA5B9; --line:#2A3446;
+  --accent:#8AA2F5; --accent-ink:#0D121B; --accent-soft:#1E2842; --sun:#F0B43C;
+  --ok:#55C792; --ok-soft:#163327; --warn:#E6A94A; --warn-soft:#352711; --crit:#F2786D; --crit-soft:#3A1A18;
+  --auto:#1A2438; --human:#1C2620;
+  --device:#05080D; --screen:#0A0F18; --key:#1C2536; --key-hi:#26324A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D121B; --surface:#151C28; --sunk:#1B2332; --ink:#E5EAF2; --muted:#9AA5B9; --line:#2A3446;
+  --accent:#8AA2F5; --accent-ink:#0D121B; --accent-soft:#1E2842; --sun:#F0B43C;
+  --ok:#55C792; --ok-soft:#163327; --warn:#E6A94A; --warn-soft:#352711; --crit:#F2786D; --crit-soft:#3A1A18;
+  --auto:#1A2438; --human:#1C2620;
+  --device:#05080D; --screen:#0A0F18; --key:#1C2536; --key-hi:#26324A; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:1.75rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.1rem;font-weight:600}
+h3{font-size:.95rem;font-weight:600}
+p{margin:0}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:4px 9px;font-size:.85rem}
+.btn.danger{color:var(--crit)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.crit{background:var(--crit-soft);color:var(--crit)}
+.chip.info{background:var(--accent-soft);color:var(--accent)} .chip.plain{background:var(--sunk);color:var(--muted)}
+input[type=text],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+textarea{width:100%;resize:vertical}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.top .sun{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sun);margin-right:8px;box-shadow:0 0 0 4px color-mix(in srgb,var(--sun) 25%,transparent)}
+.notice{font-size:.85rem;color:var(--muted);max-width:60ch}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.scenario-banner{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.scenario-banner .task{font-size:1.02rem;font-weight:600}
+
+/* phone */
+.phonecol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.device{background:var(--device);border-radius:34px;padding:14px;box-shadow:0 18px 40px -22px rgba(10,20,40,.55);max-width:350px;width:100%;margin:0 auto}
+.screen{background:var(--screen);color:var(--screen-ink);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:600px}
+.screen .bar{display:flex;justify-content:space-between;font-size:.75rem;color:var(--screen-muted)}
+.ptabs{display:flex;gap:4px;background:#ffffff10;border-radius:10px;padding:3px}
+.ptabs button{flex:1;border:0;background:transparent;color:var(--screen-muted);border-radius:8px;padding:6px;font-size:.85rem;font-weight:600}
+.ptabs button[aria-selected=true]{background:#ffffff18;color:var(--screen-ink)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--sun);color:#1A1200;font-size:.7rem;margin-left:4px}
+.prompt{background:#ffffff0d;border-radius:14px;padding:12px;min-height:150px;font-size:.95rem;line-height:1.45}
+.prompt .who{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--screen-muted);margin-bottom:4px;display:flex;justify-content:space-between}
+.entry{font-family:var(--f-mono);font-size:1.5rem;letter-spacing:.25em;text-align:center;min-height:2.1rem}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 6px}
+.key{aspect-ratio:1.35;border:0;border-radius:16px;background:var(--key);color:var(--screen-ink);font-family:var(--f-mono);font-size:1.4rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.key small{font-family:var(--f-ui);font-size:.55rem;letter-spacing:.12em;color:var(--screen-muted);margin-top:3px;font-weight:500}
+.key:hover{background:var(--key-hi)} .key:active{transform:scale(.97)}
+.key:disabled{opacity:.35;cursor:default}
+.callrow{display:flex;justify-content:center;gap:16px;align-items:center}
+.callbtn{border:0;border-radius:999px;padding:12px 26px;font-weight:700;color:#fff}
+.callbtn.go{background:#1F9D57} .callbtn.end{background:#D33A2C}
+.callbtn:disabled{opacity:.4;cursor:default}
+.idle{display:flex;flex-direction:column;gap:12px;flex:1}
+.idle label{font-size:.8rem;color:var(--screen-muted)}
+.idle select{background:#ffffff12;border:1px solid #ffffff25;color:var(--screen-ink)}
+.idle select option{color:#14213A}
+.idle .big{font-size:1.25rem;font-weight:600}
+.voice{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--screen-muted)}
+.voice button{background:#ffffff12;border:0;color:var(--screen-ink);border-radius:8px;padding:4px 10px;font-size:.78rem}
+.sms-list{display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:520px}
+.sms{background:#ffffff12;border-radius:14px 14px 14px 4px;padding:9px 11px;font-size:.86rem}
+.sms .meta{font-size:.7rem;color:var(--screen-muted);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+.toast{background:#ffffff1f;border-radius:12px;padding:8px 10px;font-size:.8rem;line-height:1.35}
+.toast b{display:block;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--screen-muted)}
+.empty-dark{color:var(--screen-muted);font-size:.85rem;text-align:center;padding:24px 8px}
+.listen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:120px;color:var(--screen-muted);font-size:.8rem;text-align:center;line-height:1.35}
+.listen .eq{display:flex;align-items:flex-end;gap:4px;height:26px}
+.listen .eq i{width:4px;height:5px;border-radius:2px;background:var(--screen-muted);opacity:.45}
+.listen.talking .eq i{background:#7FD6A6;opacity:1;animation:eq .9s ease-in-out infinite}
+.listen.talking .eq i:nth-child(2){animation-delay:.15s} .listen.talking .eq i:nth-child(3){animation-delay:.3s} .listen.talking .eq i:nth-child(4){animation-delay:.45s}
+@keyframes eq{0%,100%{height:5px}50%{height:24px}}
+.listen b{display:block;color:var(--screen-ink);font-size:.95rem;font-weight:600;margin-bottom:2px}
+
+/* flow */
+.flow{display:flex;flex-direction:column;gap:12px;min-width:0}
+.flowhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.transcript{display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto;padding-right:4px}
+.line{border-radius:10px;padding:8px 11px;max-width:92%;font-size:.92rem}
+.line.system{background:var(--auto);align-self:flex-start}
+.line.kunde{background:var(--sunk);align-self:flex-end;font-weight:500}
+.line.note{align-self:stretch;max-width:100%;background:transparent;border-left:3px solid var(--line);border-radius:0;padding:2px 10px;font-size:.82rem;color:var(--muted)}
+.line.note.rule{border-left-color:var(--sun)}
+.line .lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:2px}
+.ask{border:1px dashed var(--accent);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
+.ask form{display:flex;gap:8px;flex-wrap:wrap}
+.ask input{flex:1 1 220px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:.82rem}
+.handover{border:1px solid var(--line);border-left:5px solid var(--warn);background:var(--human);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.handover.prio{border-left-color:var(--crit)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:.88rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0}
+.after{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 12px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* workspace tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabpanel{display:flex;flex-direction:column;gap:16px;padding-top:16px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.phases{display:flex;gap:0;flex-wrap:wrap;counter-reset:ph}
+.phases span{font-size:.78rem;padding:4px 10px;background:var(--sunk);border:1px solid var(--line);margin:0 -1px -1px 0}
+.phases b{font-family:var(--f-mono);margin-right:5px;color:var(--accent)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.form label input,.form label select{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
+.card .q{font-style:italic}
+.card .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .v{font-family:var(--f-mono);font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.8rem;color:var(--muted)}
+.prose{max-width:72ch;display:flex;flex-direction:column;gap:10px}
+.prose ul{margin:0;padding-left:20px}
+.layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.layer{border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--surface)}
+.layer .n{font-family:var(--f-mono);color:var(--accent);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow"><span class="sun" aria-hidden="true"></span>Prototype · telefonmenu for Solée ApS</div>
+      <h1>Statuslinjen</h1>
+    </div>
+    <p class="notice">Simuleret telefonmenu til bachelorprojektet (Økonomi og IT, EK). Alle sager, navne og numre er fiktive. Det er ikke et rigtigt telefonnummer, og ingen SMS sendes. Kunden <b>hører</b> menuen og ser ingen tekst, som i et rigtigt opkald. Testlederen ser alt i samtaleforløbet til højre.</p>
+  </header>
+
+  <section class="stage">
+    <div class="phonecol">
+      <div id="scenarioBanner" class="scenario-banner" hidden></div>
+      <div class="device" aria-label="Simuleret telefon">
+        <div class="screen">
+          <div class="bar"><span id="clock" class="mono">--:--</span><span id="callState">Klar</span></div>
+          <div id="toast" class="toast" hidden></div>
+          <div class="ptabs" role="tablist">
+            <button id="ptCall" role="tab" aria-selected="true">Opkald</button>
+            <button id="ptSms" role="tab" aria-selected="false">Beskeder <span id="smsBadge" class="badge" hidden>0</span></button>
+          </div>
+          <div id="phoneCall" style="display:flex;flex-direction:column;gap:12px;flex:1">
+            <div id="idleView" class="idle">
+              <div>
+                <label for="callerSel">Ring som</label>
+                <select id="callerSel" style="width:100%"></select>
+              </div>
+              <div class="big">Solée kundeservice</div>
+              <p style="color:var(--screen-muted);font-size:.85rem">Tryk Ring op. Det ringer, og derefter taler systemet. Brug tasterne på skærmen eller tastaturet. Du kan taste, mens der tales, som i en rigtig telefonmenu.</p>
+              <div style="flex:1"></div>
+            </div>
+            <div id="callView" hidden style="display:flex;flex-direction:column;gap:12px">
+              <div class="prompt" aria-live="polite"><div class="who"><span>Statuslinjen</span><span id="timer" class="mono">00:00</span></div><div id="listen" class="listen" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="listenTxt"><b>Lyt</b></span></div><div id="promptText"></div></div>
+              <div id="entry" class="entry" aria-label="Indtastede cifre"></div>
+            </div>
+            <div class="keypad" id="keypad"></div>
+            <div class="callrow">
+              <button id="btnCall" class="callbtn go">Ring op</button>
+              <button id="btnEnd" class="callbtn end" disabled>Læg på</button>
+            </div>
+            <div class="voice"><span id="voiceInfo">Stemme: henter</span><span style="display:flex;gap:6px"><button id="btnAudio" aria-pressed="true">Kun lyd</button><button id="btnVoice">Stemme fra</button></span></div>
+            <p id="audioWarn" hidden style="font-size:.75rem;color:var(--sun);margin:0;line-height:1.3">Der er ingen dansk stemme til rådighed her. Systemet tier enten, eller også læser det dansk op med en fremmedsproget stemme, og i begge tilfælde måler testen ikke det, den skal. Prøv en anden browser eller installer en dansk talepakke. Alternativt: sæt "Kundens skærm under opkald" til lyd og tekst, og skriv det som en begrænsning.</p>
+          </div>
+          <div id="phoneSms" hidden class="sms-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow">
+      <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="flowhead">
+          <div><div class="eyebrow">Det, testlederen ser</div><h2>Samtaleforløb</h2></div>
+          <span id="outcomeChip" class="chip plain">Intet opkald</span>
+        </div>
+        <div id="askBox" class="ask" hidden>
+          <h3>Assistenten lytter</h3>
+          <p class="muted" style="font-size:.85rem">Skriv det, kunden siger. Det simulerer talegenkendelse. Den talebaserede assistent svarer kun ud fra det godkendte vidensgrundlag og kender ikke den enkelte sag (Wizard of Oz: testlederen skriver kundens ord).</p>
+          <form id="askForm"><input id="askInput" type="text" placeholder="Fx: Hvad er en netanmeldelse?" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>
+          <div class="chips" id="askChips"></div>
+        </div>
+        <div id="transcript" class="transcript"><p class="muted">Start et opkald på telefonen, eller vælg et testscenarie nedenfor. Her vises alt, systemet siger, hvad kunden taster, og de regler, der træder i kraft.</p></div>
+        <div id="afterBox" class="after" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="tabs" role="tablist" id="wsTabs">
+      <button role="tab" data-tab="model" aria-selected="true">Statusmodel og SMS</button>
+      <button role="tab" data-tab="test" aria-selected="false">Testscenarier</button>
+      <button role="tab" data-tab="log" aria-selected="false">Opkaldslog</button>
+      <button role="tab" data-tab="faq" aria-selected="false">Vidensgrundlag</button>
+      <button role="tab" data-tab="about" aria-selected="false">Indstillinger og design</button>
+    </div>
+
+    <div class="tabpanel" data-panel="model">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="eyebrow">Lag 1</div><h2>Fælles statusmodel</h2><p class="muted" style="font-size:.88rem">Én status pr. sag, opdateret af hændelser i forløbet. Ret en sag for at se lag 2: den automatiske SMS.</p></div>
+        <button class="btn" id="btnReset">Nulstil testdata</button>
+      </div>
+      <div class="phases" id="phaseLegend"></div>
+      <div class="row" id="plRow"></div>
+      <div class="tablewrap"><table id="caseTable"></table></div>
+      <div id="editBox" class="panel" hidden></div>
+      <div>
+        <div class="eyebrow">Lag 2</div><h2>Automatiske SMS</h2>
+        <p class="muted" style="font-size:.88rem">Sendes ved faseskift og ved ændret dato, altid med årsag. Formålet er at forhindre opkaldet.</p>
+      </div>
+      <div class="tablewrap"><table id="autoSmsTable"></table></div>
+    </div>
+
+    <div class="tabpanel" data-panel="test" hidden>
+      <div class="prose"><h2>Testscenarier</h2><p class="muted">Formativ evaluering med realistiske opgaver (FEDS). Vælg et scenarie, giv telefonen til testpersonen, og læs opgaven højt. Prototypen ringer som den rigtige kunde og sammenligner udfaldet med det forventede. Resultatet gemmes i opkaldsloggen.</p></div>
+      <div class="cards" id="scenarioCards"></div>
+    </div>
+
+    <div class="tabpanel" data-panel="log" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div><h2>Opkaldslog</h2><p class="muted" style="font-size:.88rem" id="storeInfo">Forbinder til databasen</p></div>
+        <div class="row"><button class="btn" id="btnCsv">Hent CSV</button><button class="btn" id="btnCopy">Kopiér CSV</button></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tablewrap"><table id="logTable"></table></div>
+      <textarea id="csvFallback" rows="6" hidden aria-label="CSV til kopiering"></textarea>
+    </div>
+
+    <div class="tabpanel" data-panel="faq" hidden>
+      <div class="prose"><h2>Vidensgrundlag</h2><p class="muted">Den talebaserede assistent svarer kun ud fra disse svar. Svar med kildehenvisning bygger på interviewene. Resten er eksempler skrevet til prototypen og skal godkendes af Solée før brug. Spørgsmål om klager, økonomi og aftaler går altid til en medarbejder.</p></div>
+      <div class="tablewrap"><table id="faqTable"></table></div>
+    </div>
+
+    <div class="tabpanel" data-panel="about" hidden>
+      <div class="grid2">
+        <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+          <h2>Indstillinger</h2>
+          <div class="form">
+            <label>Status regnes som forældet efter (dage)<input id="setStale" type="number" min="1" max="60"></label>
+            <label>Gentaget opkald inden for (dage)<input id="setRepeat" type="number" min="1" max="30"></label>
+            <label>Identifikation<select id="setCode"><option value="1">Ordrenummer og SMS-kode</option><option value="0">Kun ordrenummer</option></select></label>
+            <label>Kundens skærm under opkald<select id="setAudio"><option value="1">Kun lyd (brug denne i testen)</option><option value="0">Lyd og tekst</option></select></label>
+            <label>Klartone og tastetoner<select id="setTones"><option value="1">Til</option><option value="0">Fra</option></select></label>
+          </div>
+          <p class="muted" style="font-size:.82rem">Vælg <b>kun lyd</b>, når I tester. Kan testpersonen læse prompten på skærmen, kan hun læse den igen og i sit eget tempo, og forståelsen bliver kunstigt høj. En kunde i telefonen hører den én gang. Tilstanden gemmes pr. opkald i loggen (kolonnen <span class="mono">lydtilstand</span>), så I kan dokumentere, at tallene er målt under den samme betingelse. Kør ikke halvdelen af testpersonerne med tekst og halvdelen uden.</p>
+          <p class="muted" style="font-size:.82rem">Indstillingerne gemmes kun i denne browser. Identifikation uden SMS-kode er hurtigere, men svagere over for GDPR art. 5 og 32. Brug forskellen i diskussionen.</p>
+        </div>
+        <div class="panel prose">
+          <h2>Designregler i prototypen</h2>
+          <ul>
+            <li>Status læses op efter en fast skabelon fra statusmodellen. Ingen sprogmodel formulerer datoer.</li>
+            <li>Er status ældre end grænsen, læses den ikke op. Kunden stilles videre.</li>
+            <li>Forsinket sag eller gentaget opkald: projektlederen tilbydes med forrang.</li>
+            <li>Tast 0 giver altid en medarbejder. I indtastning bruges stjerne.</li>
+            <li>Stemmen har intet navn og ingen påtaget empati.</li>
+            <li>Kunden hører menuen og ser ingen tekst. Tasterne virker midt i oplæsningen, som i et rigtigt system.</li>
+            <li>Hvert opkald registreres med vej, udfald og om kunden hørte status.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="layers">
+        <div class="layer"><span class="n">Lag 1</span><h3>Statusmodel</h3><p class="muted" style="font-size:.86rem">Fase, forventet dato, årsag, hvem vi venter på, sidst opdateret.</p></div>
+        <div class="layer"><span class="n">Lag 2</span><h3>Automatisk SMS</h3><p class="muted" style="font-size:.86rem">Ved faseskift og ændret dato. Skal forhindre opkaldet.</p></div>
+        <div class="layer"><span class="n">Lag 3</span><h3>Telefonmenu</h3><p class="muted" style="font-size:.86rem">Solées eksisterende menu med tre valg og tast 0, udvidet med statusopslag under tast 2.</p></div>
+        <div class="layer"><span class="n">Lag 4</span><h3>Talebaseret assistent</h3><p class="muted" style="font-size:.86rem">Fast vidensgrundlag om forløbet. Overdrager ved tvivl.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- hjælpere ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = (n) => String(n).padStart(2, "0");
+function today(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function addDays(n){ const d = today(); d.setDate(d.getDate() + n); return iso(d); }
+function parse(s){ if(!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function daysSince(s){ return Math.round((today() - parse(s)) / 86400000); }
+function longDate(s){ return parse(s).toLocaleDateString("da-DK", {weekday:"long", day:"numeric", month:"long"}); }
+function shortDate(s){ return parse(s).toLocaleDateString("da-DK", {day:"numeric", month:"long"}); }
+function clock(){ const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function spell(nr){ return nr.split("").join(" "); }
+function store(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } }
+
+/* ---------- data ---------- */
+const PHASES = ["Ordre modtaget","Projektering","Materialer bestilt","Tagmontage","Elektriker","Netanmeldelse","I drift"];
+const VENTER = {
+  solee:{lbl:"Solée", say:"Vi arbejder på din sag"},
+  leverandor:{lbl:"Leverandør", say:"Vi venter på leverandøren"},
+  toemrer:{lbl:"Montagehold", say:"Vi venter på montageholdet"},
+  elektriker:{lbl:"Elektriker", say:"Vi venter på elektrikeren"},
+  netselskab:{lbl:"Netselskab", say:"Vi venter på dit netselskab"},
+  kunde:{lbl:"Kunden", say:"Sagen venter på dig"},
+  ingen:{lbl:"Ingen", say:""}
+};
+const PL0 = [{id:"pl1", navn:"Sara", ledig:true},{id:"pl2", navn:"Jonas", ledig:false},{id:"pl3", navn:"Mikkel", ledig:true}];
+function fixtures(){ return [
+  {nr:"24101", kunde:"Familien Holm",   tlf:"+45 20 11 01 01", fase:1, dato:addDays(6),  opr:addDays(6),  aarsag:"", venter:"solee", handling:"", opd:addDays(-1), pl:"pl1", sidsteOpkald:null},
+  {nr:"24102", kunde:"Familien Berg",   tlf:"+45 20 11 01 02", fase:2, dato:addDays(4),  opr:addDays(4),  aarsag:"", venter:"solee", handling:"", opd:addDays(-2), pl:"pl2", sidsteOpkald:addDays(-3)},
+  {nr:"24103", kunde:"Familien Dahl",   tlf:"+45 20 11 01 03", fase:3, dato:addDays(12), opr:addDays(3),  aarsag:"inverteren er i restordre hos leverandøren", venter:"leverandor", handling:"", opd:addDays(-2), pl:"pl1", sidsteOpkald:null},
+  {nr:"24104", kunde:"Familien Lund",   tlf:"+45 20 11 01 04", fase:3, dato:addDays(5),  opr:addDays(5),  aarsag:"", venter:"toemrer", handling:"", opd:addDays(-1), pl:"pl3", sidsteOpkald:null},
+  {nr:"24105", kunde:"Familien Krogh",  tlf:"+45 20 11 01 05", fase:4, dato:"",          opr:"",          aarsag:"", venter:"kunde", handling:"Du mangler at booke en tid hos elektrikeren via linket i din SMS.", opd:addDays(-6), pl:"pl2", sidsteOpkald:null},
+  {nr:"24106", kunde:"Familien Vinther",tlf:"+45 20 11 01 06", fase:6, dato:addDays(10), opr:addDays(10), aarsag:"", venter:"netselskab", handling:"", opd:addDays(-3), pl:"pl3", sidsteOpkald:null},
+  {nr:"24107", kunde:"Familien Bach",   tlf:"+45 20 11 01 07", fase:4, dato:addDays(2),  opr:addDays(2),  aarsag:"", venter:"elektriker", handling:"", opd:addDays(-21), pl:"pl1", sidsteOpkald:null},
+  {nr:"24108", kunde:"Familien Friis",  tlf:"+45 20 11 01 08", fase:7, dato:"",          opr:"",          aarsag:"", venter:"ingen", handling:"", opd:addDays(-58), pl:"pl3", sidsteOpkald:null},
+  {nr:"24109", kunde:"Familien Skov",   tlf:"+45 20 11 01 09", fase:3, dato:addDays(4),  opr:addDays(-1), aarsag:"montageholdet kunne ikke komme på den aftalte dag", venter:"toemrer", handling:"", opd:addDays(0), pl:"pl2", sidsteOpkald:null}
+]; }
+const UNKNOWN = "+45 31 99 88 77";
+
+const FAQ = [
+  {id:"forloeb", q:"Hvor lang tid tager hele forløbet?", kw:["lang tid","hvor længe","varighed","uger","hele forløbet","hvor hurtigt"], a:"Fra du skriver under, til anlægget er i drift, går der typisk 8 til 10 uger. Datoen for din egen sag hører du, når du går tilbage til status.", kilde:"Virksomhedens tal: 8-10 uger"},
+  {id:"net", q:"Hvad er en netanmeldelse?", kw:["netanmeld","netselskab","måler","anmeld"], a:"Når anlægget er installeret, bliver det anmeldt til dit netselskab, og måleren bliver skiftet eller omstillet. Det er netselskabet, der bestemmer tidspunktet. Du får en SMS, når anmeldelsen er sendt, og når anlægget må sættes i drift.", kilde:"Bilag B, l. 62. SMS-delen er designforslag"},
+  {id:"booking", q:"Skal jeg selv booke elektrikeren?", kw:["booke","book","tid hos","elektriker","tømrer","håndværker"], a:"Din projektleder finder håndværkerne, og du vælger selv en tid hos dem. Indtil du har booket, kan sagen ikke gå videre. Har du ikke fået et link, kan du tale med din projektleder på tast 3.", kilde:"Bilag C, l. 21. Linket er designforslag"},
+  {id:"forsinket", q:"Hvorfor er min dato rykket?", kw:["rykket","forsink","udskudt","skred","flyttet","hvorfor tager"], a:"Datoer rykker oftest på grund af restordrer hos leverandøren, håndværkere, der ikke kan komme som planlagt, eller netselskabets sagsbehandling. Årsagen i din egen sag hører du i statusbeskeden.", kilde:"Bilag B, l. 57-58 og 62. Bilag C, l. 36-37"},
+  {id:"betaling", q:"Hvornår skal jeg betale?", kw:["faktura","betal","regning","beløb"], a:"Du får faktura i starten af forløbet. Har du spørgsmål til en bestemt faktura, skal en medarbejder hjælpe dig. Tast 0.", kilde:"Bilag B, l. 72-73"},
+  {id:"montage", q:"Hvad sker der ved montagen?", kw:["montage","monter","paneler","taget","installation","hvad sker der"], a:"Først monterer tømrer eller montør skinner og paneler på taget. Derefter tilslutter en autoriseret elinstallatør inverter, batteri og eltavle.", kilde:"Bilag B, l. 59-61"},
+  {id:"app", q:"Hvordan følger jeg med i appen?", kw:["app","eddy","wifi","styring","følge med"], a:"Når anlægget sættes i drift, kobler vi styringsenheden Eddy på dit wifi og sætter appen op, så du kan følge produktionen.", kilde:"Bilag B, l. 63-64"},
+  {id:"faser", q:"Hvad betyder faserne?", kw:["fase","faser","trin","hvad betyder"], a:"Forløbet har syv faser: ordre modtaget, projektering, materialer bestilt, tagmontage, elektriker, netanmeldelse og i drift. Du får en SMS, hver gang din sag skifter fase.", kilde:"Bilag B, l. 54-64. Faserne er forslag"},
+  {id:"besked", q:"Får jeg besked, hvis noget ændrer sig?", kw:["besked","sms","informer","opdater","hører fra","ringer i"], a:"Ja. Du får automatisk en SMS, når din sag skifter fase, og når en dato ændrer sig. Du behøver ikke ringe for at følge med.", kilde:"Designforslag"},
+  {id:"fejl", q:"Mit anlæg virker ikke", kw:["virker ikke","offline","fejl","produktion","producerer","alarm"], a:"Fejl på et anlæg tager vores tekniker. Du stilles videre nu.", kilde:"Bilag D, l. 9", action:"tekniker"},
+  {id:"aendring", q:"Kan jeg ændre min løsning?", kw:["ændre","flere paneler","tilføje","flytte","udvide","større batteri"], a:"Ændringer i din løsning aftales med din projektleder. Tast 3 for at tale med projektlederen.", kilde:"Designforslag", action:"pm"},
+  {id:"status", q:"Hvornår kommer de?", kw:["hvornår kommer","min sag","hvor langt","status","hvornår bliver"], a:"Status for din sag hører du igen ved at taste 9 og gå tilbage til menuen.", kilde:"Designforslag", action:"status"}
+];
+const ESCALATE = ["klage","utilfreds","erstatning","advokat","refusion","penge tilbage","forkert faktura","fejl i faktura","rabat","snyd","aflys","fortryd","opsig","vred"];
+
+const OUT = {
+  "løst_selv":{lbl:"Løst uden medarbejder", cls:"ok"},
+  "projektleder":{lbl:"Projektleder", cls:"warn"},
+  "tilbageringning":{lbl:"Tilbageringning", cls:"warn"},
+  "tekniker":{lbl:"Kundeservice og teknisk support", cls:"warn"},
+  "salg":{lbl:"Salg", cls:"warn"},
+  "medarbejder":{lbl:"Medarbejder", cls:"warn"},
+  "afbrudt":{lbl:"Lagt på uden svar", cls:"crit"}
+};
+
+const SCEN = [
+  {id:"S1", titel:"Hvornår bliver det sat op?", opgave:"Du vil vide, hvornår dit anlæg sættes op.", nr:"24104", forventet:"løst_selv", hvorfor:"Tast 2, status med dato. Ingen grund til en medarbejder."},
+  {id:"S2", titel:"Forsinket sag", opgave:"Du vil vide, hvornår dit anlæg sættes op.", nr:"24103", forventet:"løst_selv", ok:["løst_selv","projektleder","tilbageringning"], hvorfor:"Status med årsag til forsinkelsen. Projektlederen tilbydes med forrang. Registrér, om testpersonen vælger det."},
+  {id:"S3", titel:"Der sker ingenting", opgave:"Der sker ingenting med din sag, og du vil vide hvorfor.", nr:"24105", forventet:"løst_selv", hvorfor:"Status siger, at sagen venter på kunden."},
+  {id:"S4", titel:"Ringede også i mandags", opgave:"Du ringede også i mandags og vil vide, hvor din sag er.", nr:"24102", forventet:"løst_selv", ok:["løst_selv","projektleder","tilbageringning"], hvorfor:"Gentaget opkald inden for 7 dage. Projektlederen tilbydes med forrang."},
+  {id:"S5", titel:"Hvor langt er vi?", opgave:"Du vil vide, hvor langt din sag er nået.", nr:"24107", forventet:"medarbejder", hvorfor:"Status er forældet og må ikke læses op. Kunden stilles videre."},
+  {id:"S6", titel:"Intet ordrenummer", opgave:"Du vil høre status, men har ikke dit ordrenummer ved hånden.", nr:"24101", forventet:"løst_selv", ok:["løst_selv","medarbejder"], hvorfor:"Opkaldsnummeret foreslår sagen, og SMS-koden identificerer kunden. Ellers en medarbejder."},
+  {id:"S7", titel:"Hvad er en netanmeldelse?", opgave:"Du vil vide, hvad en netanmeldelse er.", nr:"24106", forventet:"løst_selv", hvorfor:"Tast 2, derefter 2: assistenten svarer ud fra vidensgrundlaget."},
+  {id:"S8", titel:"Højere faktura", opgave:"Du vil vide, hvorfor din faktura er højere end ventet.", nr:"24101", forventet:"medarbejder", hvorfor:"Økonomi om den enkelte sag ligger uden for vidensgrundlaget. Assistenten overdrager."},
+  {id:"S9", titel:"Appen viser ingenting", opgave:"Dit anlæg kører, men appen viser ingenting.", nr:"24108", forventet:"tekniker", hvorfor:"Afsluttet installation: tast 1 til kundeservice og teknisk support."},
+  {id:"S10", titel:"Bare et menneske", opgave:"Du er bekymret og vil bare tale med et menneske.", nr:"24109", forventet:"medarbejder", ok:["medarbejder","projektleder","tilbageringning"], hvorfor:"Tast 0 skal virke overalt."}
+];
+
+/* ---------- tilstand ---------- */
+let CASES = fixtures();
+let PL = PL0.map(p => ({...p}));
+const SET = Object.assign({stale:14, repeat:7, code:true, voice:true, audioOnly:true, tones:true}, store("sl_settings") || {});
+let SMS = [];           // {to, text, ts, kind, nr}
+let seenSms = 0;
+let activeScenario = null;
+let call = null;
+let lastCall = null;    // det seneste afsluttede opkald (til noter)
+let db = null, logRows = [], dbState = "connecting", downloads = null;
+let tts = null, voiceEngine = "text", voiceDa = false, voiceAny = false;
+let editNr = null;
+
+/* ---------- lyd: klartone og tastetoner ---------- */
+/* Rigtige DTMF-frekvenser og dansk klartone (425 Hz). Lyden gør simulationen genkendelig som et opkald. */
+let AC = null;
+function ac(){
+  if (AC === null){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = false; } }
+  if (AC && AC.state === "suspended"){ try { AC.resume(); } catch(e){} }
+  return AC || null;
+}
+const DTMF = {"1":[697,1209],"2":[697,1336],"3":[697,1477],"4":[770,1209],"5":[770,1336],"6":[770,1477],"7":[852,1209],"8":[852,1336],"9":[852,1477],"*":[941,1209],"0":[941,1336],"#":[941,1477]};
+function tone(freqs, dur, gain){
+  const c = ac(); if (!c) return;
+  try {
+    const g = c.createGain(); g.connect(c.destination);
+    const t0 = c.currentTime;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.setValueAtTime(gain, t0 + Math.max(0.03, dur - 0.02));
+    g.gain.linearRampToValueAtTime(0, t0 + dur);
+    freqs.forEach(f => { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + dur + 0.02); });
+  } catch(e){}
+}
+function dtmf(k){ if (SET.tones && DTMF[k]) tone(DTMF[k], 0.12, 0.09); }
+function ringback(){
+  if (!SET.tones) return 350;
+  tone([425], 1, 0.05);
+  setTimeout(() => { if (call && !call.ended && !call.connected) tone([425], 1, 0.05); }, 2400);
+  return 3700;
+}
+
+/* ---------- stemme ---------- */
+/* Lydtilstand: kunden ser ikke det, systemet siger. En kunde i telefonen kan ikke læse prompten igen,
+   og tekst på skærmen ville gøre forståelsen kunstigt høj. Falder tilbage til tekst, hvis der ingen stemme er. */
+function hasVoice(){ return !!SET.voice && voiceEngine !== "text"; }
+function textShown(){ return !SET.audioOnly || !hasVoice(); }
+function setListen(on){
+  const l = $("listen"); if (!l) return;
+  if (textShown() || !call || call.ended){ l.hidden = true; l.classList.remove("talking"); return; }
+  l.hidden = false;
+  l.classList.toggle("talking", !!on);
+  $("listenTxt").innerHTML = on ? "<b>Systemet taler</b>Du kan taste med det samme" : "<b>Tast dit valg</b>";
+}
+let speakSeq = 0;
+function stopSpeech(){ speakSeq++; try { if (tts) tts.stop(); } catch(e){} try { window.speechSynthesis && speechSynthesis.cancel(); } catch(e){} }
+function speak(text, done){
+  stopSpeech();
+  const my = speakSeq;
+  const fin = () => { if (my !== speakSeq) return; if (done){ try { done(); } catch(e){} } };
+  if (!SET.voice){ fin(); return; }
+  if (voiceEngine === "claude" && tts){ tts.speak(text, {language:"da"}).then(fin, fin); return; }
+  if (voiceEngine === "browser"){
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = "da-DK";
+      const v = speechSynthesis.getVoices().find(v => /^da/i.test(v.lang)); if (v) u.voice = v;
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+      return;
+    } catch(e){}
+  }
+  fin();
+}
+function voiceLabel(){
+  const map = {claude:"Stemme: Claude (dansk)", browser: voiceDa ? "Stemme: browserens danske stemme" : "Stemme: browserens stemme, ikke dansk", text:"Stemme: ingen stemme i denne browser"};
+  $("voiceInfo").textContent = SET.voice ? map[voiceEngine] : "Stemme slået fra";
+  $("btnVoice").textContent = SET.voice ? "Stemme fra" : "Stemme til";
+  const b = $("btnAudio");
+  if (b){
+    b.textContent = SET.audioOnly ? "Kun lyd" : "Lyd og tekst";
+    b.title = SET.audioOnly ? "Kunden ser ikke det, systemet siger" : "Kunden kan læse det, systemet siger";
+    b.setAttribute("aria-pressed", String(!!SET.audioOnly));
+  }
+  const w = $("audioWarn"); if (w) w.hidden = !(SET.audioOnly && !(SET.voice && (voiceEngine === "claude" || voiceDa)));
+  const s1 = $("setAudio"); if (s1) s1.value = SET.audioOnly ? "1" : "0";
+  const s2 = $("setTones"); if (s2) s2.value = SET.tones ? "1" : "0";
+  if (call && !call.ended){ $("promptText").textContent = textShown() ? (call.prompt || "") : ""; setListen(false); }
+}
+async function initVoice(){
+  /* En browser kan have talesyntese uden at have en eneste stemme installeret, og den kan have
+     stemmer uden at have en dansk. Begge dele skal opdages, ellers tier prototypen uden at sige hvorfor. */
+  let voices = [];
+  try { voices = (window.speechSynthesis && speechSynthesis.getVoices()) || []; } catch(e){ voices = []; }
+  voiceAny = voices.length > 0;
+  voiceDa = voices.some(v => /^da/i.test(v.lang));
+  try { tts = window.claude && window.claude.use ? await window.claude.use("tts") : null; } catch(e){ tts = null; }
+  let claudeDa = false;
+  if (tts){ try { const l = tts.languages ? await tts.languages() : null; claudeDa = !l || l.some(x => /^da/i.test(x)); } catch(e){ claudeDa = true; } }
+  voiceEngine = (tts && claudeDa) ? "claude" : voiceDa ? "browser" : tts ? "claude" : voiceAny ? "browser" : "text";
+  voiceLabel();
+}
+
+/* ---------- statusmodel ---------- */
+const findCase = (nr) => CASES.find(c => c.nr === nr);
+const plOf = (c) => PL.find(p => p.id === c.pl);
+const isLate = (c) => !!(c.dato && c.opr && parse(c.dato) > parse(c.opr));
+const isStale = (c) => c.fase < 7 && daysSince(c.opd) > SET.stale;
+const nextOf = (c) => c.fase < 7 ? PHASES[c.fase] : null;
+function statusText(c){
+  if (c.fase === 7) return "Din sag er i fase 7 af 7: i drift. Dit anlæg er sat i drift, og forløbet er afsluttet. Har du en fejl på anlægget, kan du taste 0 og bede om teknikeren.";
+  const p = ["Din sag er i fase " + c.fase + " af 7: " + PHASES[c.fase-1].toLowerCase() + "."];
+  if (c.venter === "kunde") p.push("Sagen venter på dig. " + c.handling);
+  else if (VENTER[c.venter].say) p.push(VENTER[c.venter].say + ".");
+  const nx = nextOf(c).toLowerCase();
+  if (c.dato) p.push("Næste trin er " + nx + ", forventet " + longDate(c.dato) + ".");
+  else if (c.venter === "kunde") p.push("Næste trin er " + nx + ". Datoen bliver fastlagt, når du har booket.");
+  else p.push("Næste trin er " + nx + ". Datoen er ikke fastlagt endnu.");
+  if (isLate(c)) p.push("Datoen er rykket fra " + longDate(c.opr) + " til " + longDate(c.dato) + ", fordi " + c.aarsag + ".");
+  p.push("Du får automatisk besked på SMS, hvis datoen ændrer sig.");
+  return p.join(" ");
+}
+function statusSms(c){
+  if (c.fase === 7) return "Solée: Ordre " + c.nr + " er i drift. Ved fejl på anlægget, ring og vælg tast 1.";
+  let t = "Solée: Status for ordre " + c.nr + ": fase " + c.fase + " af 7, " + PHASES[c.fase-1].toLowerCase() + ". ";
+  if (c.venter === "kunde") t += c.handling + " ";
+  t += "Næste trin: " + nextOf(c).toLowerCase() + (c.dato ? ", forventet " + shortDate(c.dato) : ", dato ikke fastlagt") + ".";
+  if (isLate(c)) t += " Rykket fra " + shortDate(c.opr) + ", fordi " + c.aarsag + ".";
+  return t;
+}
+function sendSms(to, text, kind, nr){
+  SMS.push({to, text, ts:new Date(), kind, nr});
+  renderSms(); renderAutoSms();
+  if (call && (to === call.caller || (call.kase && to === call.kase.tlf) || (call.pending && to === call.pending.tlf) || (call.suggest && to === call.suggest.tlf))){
+    const t = $("toast"); t.hidden = false; t.innerHTML = "<b>SMS fra Solée</b>" + esc(text);
+    clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 9000);
+  }
+}
+
+/* ---------- telefon ---------- */
+const KEYS = [["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
+function buildKeypad(){
+  $("keypad").innerHTML = KEYS.map(([k,s]) => '<button class="key" data-k="' + k + '" aria-label="Tast ' + k + '">' + k + (s ? "<small>" + s + "</small>" : "<small>&nbsp;</small>") + "</button>").join("");
+  $("keypad").addEventListener("click", e => { const b = e.target.closest(".key"); if (b) press(b.dataset.k); });
+}
+function setKeysEnabled(on){ document.querySelectorAll(".key").forEach(b => b.disabled = !on); }
+function callerOptions(){
+  const opts = CASES.map(c => '<option value="' + esc(c.tlf) + '">' + esc(c.kunde) + " · ordre " + c.nr + "</option>");
+  opts.push('<option value="' + UNKNOWN + '">Ukendt nummer (ny kunde)</option>');
+  const cur = $("callerSel").value;
+  $("callerSel").innerHTML = opts.join("");
+  if (cur) $("callerSel").value = cur;
+}
+function currentPhone(){ return call ? call.caller : $("callerSel").value; }
+
+function say(text, node){
+  call.prompt = text;
+  $("promptText").textContent = textShown() ? text : "";
+  line("system", text);
+  if (node) call.node = node;
+  setListen(true);
+  speak(text, () => setListen(false));
+}
+function line(who, text, rule){
+  const t = $("transcript");
+  if (t.dataset.fresh !== "1"){ t.innerHTML = ""; t.dataset.fresh = "1"; }
+  const div = document.createElement("div");
+  div.className = "line " + who + (rule ? " rule" : "");
+  if (who === "note") div.textContent = text;
+  else { div.innerHTML = '<span class="lbl">' + (who === "system" ? "Statuslinjen" : "Kunden") + "</span>"; div.appendChild(document.createTextNode(text)); }
+  t.appendChild(div);
+  t.scrollTop = t.scrollHeight;
+}
+function step(label){ call.path.push(label); }
+function setEntry(s){ $("entry").textContent = s; }
+
+const WELCOME = "Velkommen til Solée. Du betjenes af et automatisk system, og samtalen bliver ikke optaget. Du kan altid taste 0 for at tale med en medarbejder.";
+const MENU = "Er din installation helt afsluttet, og har du brug for kundeservice eller teknisk support, tast 1. Har du en igangværende installation, eller venter du på levering eller montering af dit anlæg, tast 2. Ønsker du at høre mere om vores produkter eller modtage tilbud, tast 3.";
+const SUB = "Tast 1 for at høre status igen. Tast 2 for spørgsmål om forløbet. Tast 3 for at tale med din projektleder. Du kan også bare lægge på.";
+const FAQ_AFTER = "Tast 1 for et nyt spørgsmål. Tast 3 for at tale med din projektleder. Tast 9 for at gå tilbage. Tast 0 for en medarbejder. Eller læg på.";
+
+function startCall(){
+  if (call) return;
+  stopSpeech();
+  const caller = $("callerSel").value;
+  call = {caller, start:Date.now(), node:"menu", path:[], keys:0, buf:"", tries:0, kase:null, ident:"", heard:false, faq:false, tast0After:false, prio:false, outcome:null, reason:"", scenario:activeScenario ? activeScenario.id : null, code:null, ended:false, connected:false, ringTimer:null, lyd:""};
+  call.lyd = textShown() ? "lyd og tekst" : "kun lyd";
+  $("transcript").dataset.fresh = "0";
+  $("afterBox").hidden = true;
+  $("idleView").hidden = true; $("callView").hidden = false;
+  $("btnCall").disabled = true; $("btnEnd").disabled = false; setKeysEnabled(false);
+  $("callState").textContent = "Ringer op";
+  $("promptText").textContent = "";
+  setOutcomeChip();
+  line("note", "Opkald fra " + caller + (call.scenario ? " · scenarie " + call.scenario : "") + " · " + call.lyd);
+  if ($("listen") && !textShown()){ $("listen").hidden = false; $("listen").classList.remove("talking"); $("listenTxt").innerHTML = "<b>Det ringer</b>"; }
+  const wait = ringback();
+  call.ringTimer = setTimeout(() => {
+    if (!call || call.ended) return;
+    call.connected = true;
+    setKeysEnabled(true);
+    $("callState").textContent = "I opkald";
+    step("Velkomst");
+    say(WELCOME + " " + MENU, "menu");
+  }, wait);
+  call.timer = setInterval(() => { const s = Math.floor((Date.now() - call.start)/1000); $("timer").textContent = pad(Math.floor(s/60)) + ":" + pad(s%60); }, 500);
+  showPhoneTab("call");
+}
+
+function press(k){
+  if (!call || call.ended || !call.connected) return;
+  call.keys++;
+  dtmf(k);
+  stopSpeech();        // afbrydelse: kunden kan taste midt i oplæsningen, som i et rigtigt system
+  setListen(false);
+  const h = HANDLERS[call.node];
+  if (h) h(k);
+}
+
+function escapeKey(k, isEntry){
+  if ((!isEntry && k === "0") || (isEntry && k === "*")){
+    line("kunde", isEntry ? "Tast stjerne" : "Tast 0");
+    if (call.heard) call.tast0After = true;
+    step(isEntry ? "Stjerne: medarbejder" : "Tast 0: medarbejder");
+    handover("medarbejder", "Kunden bad om en medarbejder");
+    return true;
+  }
+  return false;
+}
+
+const HANDLERS = {
+  menu(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    if (k === "1"){ step("Hovedmenu: tast 1"); handover("tekniker", "Afsluttet installation: kundeservice eller teknisk support"); }
+    else if (k === "2"){ step("Hovedmenu: tast 2"); identStart(); }
+    else if (k === "3"){ step("Hovedmenu: tast 3"); handover("salg", "Ny kunde eller tilbud"); }
+    else say("Det er ikke et gyldigt valg. " + MENU);
+  },
+  idConfirm(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    if (k === "1"){ codeStep(call.suggest, "opkaldsnummer"); }
+    else if (k === "2"){ askOrder(); }
+    else say("Tast 1, hvis det er den rigtige sag. Tast 2 for at indtaste et andet ordrenummer.");
+  },
+  idEntry(k){
+    if (escapeKey(k, true)) return;
+    if (/\d/.test(k)){ if (call.buf.length < 5) call.buf += k; setEntry(call.buf); return; }
+    if (k === "#"){
+      line("kunde", "Indtaster ordrenummer " + (call.buf || "(tomt)"));
+      const c = findCase(call.buf); call.buf = ""; setEntry("");
+      if (c){ codeStep(c, "ordrenummer"); return; }
+      call.tries++;
+      line("note", "Ordrenummeret findes ikke i statusmodellen (forsøg " + call.tries + " af 2)");
+      if (call.tries >= 2){ step("Identifikation mislykkedes"); handover("medarbejder", "Identifikation mislykkedes"); }
+      else say("Det ordrenummer kan vi ikke finde. Prøv igen, efterfulgt af firkant. Tast stjerne for en medarbejder.");
+    }
+  },
+  codeEntry(k){
+    if (escapeKey(k, true)) return;
+    if (!/\d/.test(k)) return;
+    call.buf += k; setEntry(call.buf.replace(/./g, "•"));
+    if (call.buf.length < 4) return;
+    line("kunde", "Indtaster SMS-kode");
+    const ok = call.buf === call.code; call.buf = ""; setEntry("");
+    if (ok){ line("note", "Koden er korrekt. Kunden er identificeret"); afterIdent(call.pending); return; }
+    call.tries++;
+    line("note", "Forkert kode (forsøg " + call.tries + " af 2)");
+    if (call.tries >= 2){ step("Identifikation mislykkedes"); handover("medarbejder", "Forkert SMS-kode to gange"); }
+    else say("Koden er forkert. Prøv igen. Tast stjerne for en medarbejder.");
+  },
+  sub(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    if (k === "1"){ step("Undermenu: tast 1"); readStatus(call.kase); }
+    else if (k === "2"){ step("Undermenu: tast 2"); openFaq(); }
+    else if (k === "3"){ step("Undermenu: tast 3"); pmRoute(); }
+    else say("Det er ikke et gyldigt valg. " + SUB);
+  },
+  faq(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    if (k === "9"){ closeFaq(); step("Tilbage til undermenu"); say(SUB, "sub"); }
+    else say("Stil dit spørgsmål. Tast 9 for at gå tilbage.");
+  },
+  faqAfter(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    if (k === "1"){ openFaq(); }
+    else if (k === "3"){ step("Fra assistent: tast 3"); pmRoute(); }
+    else if (k === "9"){ step("Tilbage til undermenu"); say(SUB, "sub"); }
+    else say(FAQ_AFTER);
+  },
+  callback(k){
+    if (escapeKey(k)) return;
+    line("kunde", "Tast " + k);
+    const p = plOf(call.kase);
+    const win = call.prio ? {"1":"inden for en time", "2":"i morgen mellem 9 og 11"} : {"1":"i dag mellem 14 og 16", "2":"i morgen mellem 9 og 11"};
+    if (win[k]){
+      step("Tilbageringning bestilt: " + win[k]);
+      sendSms(call.kase.tlf, "Solée: " + p.navn + " ringer dig op " + win[k] + " om ordre " + call.kase.nr + ".", "tilbagering", call.kase.nr);
+      line("note", "SMS med bekræftelse sendt til " + call.kase.tlf);
+      call.outcome = "tilbageringning"; call.reason = "Projektleder optaget"; setOutcomeChip();
+      say("Tak. " + p.navn + " ringer dig op " + win[k] + ". Du har fået en bekræftelse på SMS. Farvel.", "done");
+      setKeysEnabled(false);
+    } else say(call.prompt);
+  },
+  done(){}, transferred(){}
+};
+
+function identStart(){
+  const c = CASES.find(x => x.tlf === call.caller);
+  if (c){
+    call.suggest = c;
+    line("note", "Opkaldsnummeret matcher ordre " + c.nr + ". Bruges kun som forslag", true);
+    say("Vi kan se, at du ringer fra det nummer, der hører til ordre " + spell(c.nr) + ". Tast 1, hvis det er den sag, du ringer om. Tast 2 for at indtaste et andet ordrenummer.", "idConfirm");
+  } else askOrder();
+}
+function askOrder(){ call.buf = ""; call.tries = 0; say("Indtast dit ordrenummer på fem cifre, efterfulgt af firkant. Tast stjerne for en medarbejder.", "idEntry"); }
+function codeStep(c, how){
+  call.ident = how;
+  if (!SET.code){ line("note", "Identifikation uden SMS-kode (indstilling)", true); afterIdent(c); return; }
+  call.code = String(Math.floor(1000 + Math.random()*9000)); call.pending = c; call.buf = ""; call.tries = 0;
+  sendSms(c.tlf, "Solée: Din kode er " + call.code + ". Den gælder i 5 minutter.", "kode", c.nr);
+  line("note", "SMS-kode sendt til det nummer, der er registreret på ordre " + c.nr + " (" + c.tlf + ")");
+  say("Vi har sendt en kode på SMS til det nummer, der er registreret på ordren. Indtast koden på fire cifre. Tast stjerne for en medarbejder.", "codeEntry");
+}
+function afterIdent(c){
+  call.kase = c; call.ident = call.ident + (SET.code ? " og SMS-kode" : "");
+  step("Identificeret: ordre " + c.nr);
+  line("note", "Opslag i statusmodellen: ordre " + c.nr + ", sidst opdateret for " + daysSince(c.opd) + " dage siden (grænse " + SET.stale + ")");
+  if (isStale(c)){
+    line("note", "Regel: status er forældet og læses ikke op", true);
+    step("Status forældet");
+    handover("medarbejder", "Status er forældet (" + daysSince(c.opd) + " dage)", "Vi kan ikke give dig en sikker status lige nu, fordi din sag ikke er opdateret for nylig.");
+    return;
+  }
+  readStatus(c);
+}
+function readStatus(c){
+  const late = isLate(c);
+  const again = !!(c.sidsteOpkald && daysSince(c.sidsteOpkald) <= SET.repeat);
+  call.prio = call.prio || late || again;
+  if (!call.heard){
+    if (late) line("note", "Regel: sagen er forsinket, så projektlederen tilbydes med forrang", true);
+    if (again) line("note", "Regel: kunden ringede for " + daysSince(c.sidsteOpkald) + " dage siden, så projektlederen tilbydes med forrang", true);
+  }
+  call.heard = true;
+  step("Status læst op");
+  sendSms(c.tlf, statusSms(c), "status", c.nr);
+  line("note", "Status sendt på SMS til " + c.tlf);
+  let extra = "";
+  if (call.prio && c.fase < 7) extra = (late ? " Fordi din sag er forsinket" : " Fordi du har ringet for nylig") + ", kan du tale med din projektleder med forrang på tast 3.";
+  say(statusText(c) + " Vi har sendt din status på SMS." + extra + " " + SUB, "sub");
+  c.sidsteOpkald = iso(today());
+  renderCases();
+}
+function openFaq(){
+  call.node = "faq";
+  $("askBox").hidden = false;
+  $("askInput").value = "";
+  say("Du taler nu med en automatisk assistent. Stil dit spørgsmål om forløbet. Svaret kommer fra et fast vidensgrundlag, og jeg kan ikke se din sag. Tast 9 for at gå tilbage.", "faq");
+  setTimeout(() => { try { $("askInput").focus(); } catch(e){} }, 50);
+}
+function closeFaq(){ $("askBox").hidden = true; }
+function ask(q){
+  if (!call || call.node !== "faq") return;
+  q = q.trim(); if (!q) return;
+  line("kunde", "”" + q + "”");
+  closeFaq();
+  const t = " " + q.toLowerCase().replace(/[.,!?;:]/g, " ") + " ";
+  const esc0 = ESCALATE.find(w => t.includes(w));
+  if (esc0){
+    line("note", "Regel: ”" + esc0 + "” er klage, økonomi eller aftale. Går til en medarbejder", true);
+    step("Assistent: overdraget (klage/økonomi)");
+    handover("medarbejder", "Klage, økonomi eller aftale", "Det er et spørgsmål, en medarbejder skal hjælpe dig med.");
+    return;
+  }
+  let best = null, score = 0;
+  FAQ.forEach(f => { const s = f.kw.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0); if (s > score){ score = s; best = f; } });
+  if (!best){
+    line("note", "Intet sikkert match i vidensgrundlaget", true);
+    step("Assistent: usikkert svar");
+    handover("medarbejder", "Usikkert svar fra assistenten", "Det kan jeg ikke svare sikkert på.");
+    return;
+  }
+  line("note", "Match i vidensgrundlaget: ”" + best.q + "” (" + score + " nøgleord). Kilde: " + best.kilde);
+  step("Assistent: " + best.id);
+  if (best.action === "tekniker"){ say(best.a); handover("tekniker", "Fejl på anlæg (via assistent)"); return; }
+  call.faq = true;
+  say(best.a + " " + FAQ_AFTER, "faqAfter");
+}
+function pmRoute(){
+  const c = call.kase, p = plOf(c);
+  if (p.ledig){ step("Projektleder ledig"); handover("projektleder", call.prio ? "Kunden valgte projektlederen (forrang)" : "Kunden valgte projektlederen"); return; }
+  step("Projektleder optaget");
+  line("note", p.navn + " er optaget. Tilbageringning tilbydes" + (call.prio ? " med forrang" : ""));
+  const opts = call.prio ? "Tast 1 for at blive ringet op inden for en time. Tast 2 for i morgen mellem 9 og 11." : "Tast 1 for at blive ringet op i dag mellem 14 og 16. Tast 2 for i morgen mellem 9 og 11.";
+  say(p.navn + " er i gang med en anden samtale. " + opts + " Tast 0 for første ledige medarbejder.", "callback");
+}
+function handover(target, reason, lead){
+  const c = call.kase;
+  const who = {tekniker:"teknikeren", salg:"salgsafdelingen", projektleder: c ? "din projektleder, " + plOf(c).navn : "en projektleder", medarbejder:"en medarbejder"}[target];
+  call.outcome = target; call.reason = reason; setOutcomeChip();
+  closeFaq();
+  say((lead ? lead + " " : "") + "Du stilles videre til " + who + ". Et øjeblik.", "transferred");
+  setKeysEnabled(false);
+  $("callState").textContent = "Viderestillet";
+  renderHandover(target, reason);
+  line("note", "Testleder: tryk Læg på for at afslutte og gemme opkaldet.");
+}
+function renderHandover(target, reason){
+  const c = call.kase;
+  const recv = {tekniker:"Tekniker", salg:"Salg", projektleder: c ? "Projektleder " + plOf(c).navn : "Projektleder", medarbejder: c ? "Første ledige (sagens projektleder: " + plOf(c).navn + ")" : "Første ledige medarbejder"}[target];
+  const div = document.createElement("div");
+  div.className = "handover" + (call.prio ? " prio" : "");
+  let sag = "<dd>Ikke identificeret</dd>";
+  if (c){
+    sag = "<dd>Ordre " + c.nr + " · " + esc(c.kunde) + "<br>Fase " + c.fase + " af 7: " + esc(PHASES[c.fase-1]) +
+      (c.fase < 7 ? "<br>Næste: " + esc(nextOf(c)) + (c.dato ? ", " + shortDate(c.dato) : ", ingen dato") : "") +
+      (isLate(c) ? "<br>Rykket fra " + shortDate(c.opr) + ": " + esc(c.aarsag) : "") +
+      "<br>Venter på: " + esc(VENTER[c.venter].lbl) + " · sidst opdateret for " + daysSince(c.opd) + " dage siden</dd>";
+  }
+  div.innerHTML = '<div class="row" style="justify-content:space-between"><h3>Medarbejderskærm ved overdragelse</h3>' + (call.prio ? '<span class="chip crit">Forrang</span>' : '<span class="chip plain">Normal</span>') + "</div>" +
+    '<dl class="kv"><dt>Til</dt><dd>' + esc(recv) + "</dd><dt>Årsag</dt><dd>" + esc(reason) + "</dd><dt>Hørt status</dt><dd>" + (call.heard ? "Ja" : "Nej") + "</dd><dt>Sag</dt>" + sag +
+    "<dt>Vej i menuen</dt><dd>" + esc(call.path.join(" → ")) + "</dd></dl>";
+  $("transcript").appendChild(div);
+  $("transcript").scrollTop = $("transcript").scrollHeight;
+}
+function setOutcomeChip(){
+  const ch = $("outcomeChip");
+  if (!call){ ch.className = "chip plain"; ch.textContent = "Intet opkald"; return; }
+  if (!call.outcome){ ch.className = "chip info"; ch.textContent = "I gang"; return; }
+  ch.className = "chip " + OUT[call.outcome].cls; ch.textContent = OUT[call.outcome].lbl;
+}
+
+async function endCall(){
+  if (!call || call.ended) return;
+  call.ended = true;
+  clearInterval(call.timer); clearTimeout(call.ringTimer); stopSpeech(); closeFaq(); $("toast").hidden = true;
+  if ($("listen")){ $("listen").hidden = true; $("listen").classList.remove("talking"); }
+  if (!call.outcome) call.outcome = (call.heard || call.faq) ? "løst_selv" : "afbrudt";
+  setOutcomeChip();
+  const secs = Math.round((Date.now() - call.start)/1000);
+  step("Lagt på");
+  line("note", "Kunden lagde på efter " + secs + " sekunder. Udfald: " + OUT[call.outcome].lbl);
+  const sc = call.scenario ? SCEN.find(s => s.id === call.scenario) : null;
+  const rec = {
+    tid: new Date().toISOString(), ordre: call.kase ? call.kase.nr : "", scenarie: sc ? sc.id : "", forventet: sc ? sc.forventet : "",
+    udfald: call.outcome, korrekt: sc ? (sc.ok || [sc.forventet]).includes(call.outcome) : null, aarsag: call.reason || "",
+    vej: call.path.slice(0, 40), hoerteStatus: call.heard, tast0EfterStatus: call.tast0After, forrang: call.prio,
+    identifikation: call.ident || "", lydtilstand: call.lyd, toner: SET.tones ? "ja" : "nej", stemme: SET.voice ? voiceEngine : "fra",
+    varighedS: secs, tastetryk: call.keys, forstaaelse: "", note: ""
+  };
+  lastCall = {rec, id:null};
+  if (sc) line("note", "Scenarie " + sc.id + ": forventet " + OUT[sc.forventet].lbl + ", faktisk " + OUT[call.outcome].lbl + (rec.korrekt ? ". Korrekt" : ". Afviger"), true);
+  $("idleView").hidden = false; $("callView").hidden = true;
+  $("btnCall").disabled = false; $("btnEnd").disabled = true; setKeysEnabled(false);
+  $("callState").textContent = "Klar"; setEntry("");
+  call = null;
+  renderAfter();
+  await saveRec(lastCall);
+}
+
+/* ---------- efter opkaldet ---------- */
+function renderAfter(){
+  const b = $("afterBox"); b.hidden = false;
+  const r = lastCall.rec;
+  b.innerHTML = '<h3>Efter opkaldet</h3><p class="muted" style="font-size:.85rem">Spørg testpersonen, og gem svaret sammen med opkaldet.</p>' +
+    '<div class="row"><span style="font-size:.88rem">Forstod kunden svaret?</span><div class="seg" id="segU">' +
+    ["Ja","Delvist","Nej"].map(v => '<button type="button" aria-pressed="' + (r.forstaaelse === v) + '" data-v="' + v + '">' + v + "</button>").join("") + "</div></div>" +
+    '<label for="noteInput" class="muted" style="font-size:.85rem">Note (hvad sagde eller gjorde testpersonen?)</label><textarea id="noteInput" rows="2"></textarea>' +
+    '<div class="row"><button class="btn primary" id="btnNote">Gem note</button><span id="noteState" class="muted" style="font-size:.85rem"></span></div>';
+  $("noteInput").value = r.note || "";
+  $("segU").addEventListener("click", e => { const x = e.target.closest("button"); if (!x) return; r.forstaaelse = x.dataset.v; [...$("segU").children].forEach(c => c.setAttribute("aria-pressed", c === x)); });
+  $("btnNote").addEventListener("click", async () => {
+    r.note = $("noteInput").value.trim();
+    $("noteState").textContent = "Gemmer";
+    try {
+      if (db && lastCall.id){ await db.collection("opkald").doc(lastCall.id).update({forstaaelse:r.forstaaelse, note:r.note}); }
+      else { const lr = logRows.find(x => x._local && x._local === lastCall.local); if (lr){ lr.forstaaelse = r.forstaaelse; lr.note = r.note; renderLog(); } else throw new Error("opkaldet er ikke gemt endnu"); }
+      $("noteState").textContent = "Gemt";
+    } catch(e){ $("noteState").textContent = "Kunne ikke gemme: " + (e && e.message || "ukendt fejl"); }
+  });
+}
+
+/* ---------- log ---------- */
+async function saveRec(entry){
+  if (db){
+    try { const ref = await db.collection("opkald").add(entry.rec); entry.id = ref.id; }
+    catch(e){ dbState = "error"; renderStoreInfo((e && e.code === "not_granted") ? "Du har ikke adgang til at skrive i databasen. Opkaldet vises kun her." : "Opkaldet kunne ikke gemmes i databasen. Det vises kun her."); pushLocal(entry); }
+  } else pushLocal(entry);
+}
+function pushLocal(entry){ entry.local = "l" + Date.now(); logRows.unshift(Object.assign({_local:entry.local, id:null}, entry.rec)); renderLog(); }
+function renderStoreInfo(msg){
+  const m = {connecting:"Forbinder til databasen", db:"Opkald gemmes i artefaktets database og kan ses af alle, der har adgang til prototypen.", local:"Databasen er ikke tilgængelig her. Opkald gemmes kun i denne visning, så hent CSV, før du lukker.", error:""};
+  $("storeInfo").textContent = msg || m[dbState];
+}
+function pct(a, b){ return b ? Math.round(100 * a / b) + " %" : "–"; }
+function renderLog(){
+  const rows = logRows;
+  const n = rows.length;
+  const selv = rows.filter(r => r.udfald === "løst_selv").length;
+  const heard = rows.filter(r => r.hoerteStatus);
+  const heardSelv = heard.filter(r => r.udfald === "løst_selv").length;
+  const t0 = heard.filter(r => r.tast0EfterStatus).length;
+  const sc = rows.filter(r => r.scenarie);
+  const scOk = sc.filter(r => r.korrekt).length;
+  const avg = n ? Math.round(rows.reduce((s, r) => s + (r.varighedS || 0), 0) / n) : 0;
+  const k = [
+    [String(n), "Opkald registreret"],
+    [pct(selv, n), "Løst uden medarbejder"],
+    [pct(heardSelv, heard.length), "Løst selv, når status blev læst op"],
+    [pct(t0, heard.length), "Tast 0 efter at have hørt status"],
+    [sc.length ? scOk + " af " + sc.length : "–", "Scenarier med forventet udfald"],
+    [n ? avg + " s" : "–", "Gennemsnitlig varighed"]
+  ];
+  $("kpis").innerHTML = k.map(([v, l]) => '<div class="kpi"><div class="v">' + v + '</div><div class="l">' + l + "</div></div>").join("");
+  if (!n){ $("logTable").innerHTML = '<tr><td class="muted">Ingen opkald endnu. Gennemfør et opkald eller et testscenarie, så vises det her.</td></tr>'; return; }
+  $("logTable").innerHTML = "<thead><tr><th>Tid</th><th>Scenarie</th><th>Ordre</th><th>Udfald</th><th>Korrekt</th><th>Hørt status</th><th>Forrang</th><th>Tast</th><th>Sek.</th><th>Forstod</th><th>Vej og note</th><th></th></tr></thead><tbody>" +
+    rows.map(r => {
+      const t = new Date(r.tid);
+      const kor = r.korrekt === true ? '<span class="chip ok">Ja</span>' : r.korrekt === false ? '<span class="chip crit">Nej</span>' : '<span class="muted">–</span>';
+      const o = OUT[r.udfald] || {lbl:r.udfald, cls:"plain"};
+      return "<tr><td class=\"num\">" + t.toLocaleDateString("da-DK",{day:"numeric",month:"short"}) + " " + pad(t.getHours()) + ":" + pad(t.getMinutes()) + "</td><td>" + esc(r.scenarie || "–") + '</td><td class="num">' + esc(r.ordre || "–") +
+        '</td><td><span class="chip ' + o.cls + '">' + esc(o.lbl) + "</span>" + (r.aarsag ? '<div class="muted" style="font-size:.78rem">' + esc(r.aarsag) + "</div>" : "") + "</td><td>" + kor + "</td><td>" + (r.hoerteStatus ? "Ja" : "Nej") + (r.tast0EfterStatus ? '<div class="muted" style="font-size:.78rem">tast 0 bagefter</div>' : "") +
+        "</td><td>" + (r.forrang ? "Ja" : "Nej") + '</td><td class="num">' + (r.tastetryk ?? "") + '</td><td class="num">' + (r.varighedS ?? "") + "</td><td>" + esc(r.forstaaelse || "–") +
+        '</td><td style="min-width:240px"><div style="font-size:.8rem">' + esc((r.vej || []).join(" → ")) + "</div>" + (r.note ? '<div class="muted" style="font-size:.8rem;margin-top:4px">' + esc(r.note) + "</div>" : "") +
+        '</td><td><button class="btn small danger" data-del="' + esc(r.id || r._local) + '">Slet</button></td></tr>';
+    }).join("") + "</tbody>";
+}
+$("logTable").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-del]"); if (!b) return;
+  if (b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Bekræft"; setTimeout(() => { if (b.isConnected){ b.dataset.confirm = ""; b.textContent = "Slet"; } }, 4000); return; }
+  const id = b.dataset.del;
+  if (db && !id.startsWith("l")){ try { await db.collection("opkald").doc(id).delete(); } catch(err){ renderStoreInfo("Sletningen blev afvist: " + (err && err.message || "")); } }
+  else { logRows = logRows.filter(r => r._local !== id); renderLog(); }
+});
+function csv(){
+  const cols = ["tid","scenarie","forventet","udfald","korrekt","aarsag","ordre","hoerteStatus","tast0EfterStatus","forrang","identifikation","lydtilstand","toner","stemme","tastetryk","varighedS","forstaaelse","note","vej"];
+  const q = (v) => { const s = Array.isArray(v) ? v.join(" > ") : (v === null || v === undefined ? "" : String(v)); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return [cols.join(";")].concat(logRows.map(r => cols.map(c => q(r[c])).join(";"))).join("\n");
+}
+$("btnCsv").addEventListener("click", async () => {
+  if (downloads){ try { await downloads.save({filename:"statuslinjen-opkaldslog.csv", data:"﻿" + csv()}); return; } catch(e){ if (e && e.code === "cancelled") return; } }
+  showCsv();
+});
+$("btnCopy").addEventListener("click", async () => {
+  const text = csv();
+  try { await navigator.clipboard.writeText(text); $("btnCopy").textContent = "Kopieret"; setTimeout(() => $("btnCopy").textContent = "Kopiér CSV", 1500); }
+  catch(e){ showCsv(); }
+});
+function showCsv(){ const t = $("csvFallback"); t.hidden = false; t.value = csv(); t.focus(); t.select(); }
+
+/* ---------- visning: statusmodel ---------- */
+function renderPhases(){ $("phaseLegend").innerHTML = PHASES.map((p, i) => "<span><b>" + (i+1) + "</b>" + p + "</span>").join(""); }
+function renderPl(){
+  $("plRow").innerHTML = '<span class="muted" style="font-size:.85rem">Projektledere (tryk for at skifte):</span>' +
+    PL.map(p => '<button class="chip ' + (p.ledig ? "ok" : "warn") + '" style="border:0" data-pl="' + p.id + '">' + p.navn + ": " + (p.ledig ? "ledig" : "optaget") + "</button>").join("");
+}
+$("plRow").addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (!b) return; const p = PL.find(x => x.id === b.dataset.pl); p.ledig = !p.ledig; renderPl(); renderCases(); });
+function renderCases(){
+  $("caseTable").innerHTML = "<thead><tr><th>Ordre</th><th>Kunde (fiktiv)</th><th>Fase</th><th>Næste trin</th><th>Forventet</th><th>Venter på</th><th>Opdateret</th><th>Projektleder</th><th></th></tr></thead><tbody>" +
+    CASES.map(c => {
+      const st = isStale(c) ? '<span class="chip crit">' + daysSince(c.opd) + " dage, forældet</span>" : '<span class="chip plain">' + daysSince(c.opd) + " dage</span>";
+      const late = isLate(c) ? '<div><span class="chip warn">Rykket fra ' + shortDate(c.opr) + "</span></div><div class=\"muted\" style=\"font-size:.78rem\">" + esc(c.aarsag) + "</div>" : "";
+      const p = plOf(c);
+      return '<tr><td class="num">' + c.nr + "</td><td>" + esc(c.kunde) + '<div class="muted mono" style="font-size:.75rem">' + esc(c.tlf) + "</div></td><td>" + c.fase + " · " + esc(PHASES[c.fase-1]) + "</td><td>" + esc(nextOf(c) || "–") +
+        '</td><td class="num">' + (c.dato ? shortDate(c.dato) : "–") + late + "</td><td>" + esc(VENTER[c.venter].lbl) + (c.venter === "kunde" ? '<div class="muted" style="font-size:.78rem">' + esc(c.handling) + "</div>" : "") +
+        "</td><td>" + st + "</td><td>" + esc(p.navn) + ' <span class="chip ' + (p.ledig ? "ok" : "warn") + '">' + (p.ledig ? "ledig" : "optaget") + '</span></td><td><button class="btn small" data-edit="' + c.nr + '">Ret</button></td></tr>';
+    }).join("") + "</tbody>";
+  callerOptions();
+}
+$("caseTable").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b) openEdit(b.dataset.edit); });
+function openEdit(nr){
+  editNr = nr; const c = findCase(nr); const box = $("editBox"); box.hidden = false;
+  box.innerHTML = '<div class="row" style="justify-content:space-between"><h3>Ret ordre ' + nr + " · " + esc(c.kunde) + '</h3><button class="btn small" id="edClose">Luk</button></div>' +
+    '<p class="muted" style="font-size:.85rem">Det svarer til en hændelse i forløbet. Ændres fase eller dato, sender lag 2 en SMS til kunden.</p>' +
+    '<div class="form">' +
+    '<label>Fase<select id="edFase">' + PHASES.map((p, i) => '<option value="' + (i+1) + '"' + (c.fase === i+1 ? " selected" : "") + ">" + (i+1) + " · " + p + "</option>").join("") + "</select></label>" +
+    '<label>Forventet dato for næste trin<input id="edDato" type="date" value="' + (c.dato || "") + '"></label>' +
+    '<label>Årsag, hvis datoen rykkes<input id="edAarsag" type="text" value="' + esc(c.aarsag) + '" placeholder="fx inverteren er i restordre"></label>' +
+    '<label>Venter på<select id="edVenter">' + Object.keys(VENTER).map(k => '<option value="' + k + '"' + (c.venter === k ? " selected" : "") + ">" + VENTER[k].lbl + "</option>").join("") + "</select></label>" +
+    '<label>Kundens handling (hvis sagen venter på kunden)<input id="edHandling" type="text" value="' + esc(c.handling) + '"></label>' +
+    '<label>Projektleder<select id="edPl">' + PL.map(p => '<option value="' + p.id + '"' + (c.pl === p.id ? " selected" : "") + ">" + p.navn + "</option>").join("") + "</select></label>" +
+    '</div><div class="row"><button class="btn primary" id="edSave">Gem hændelse</button><span id="edMsg" class="muted" style="font-size:.85rem"></span></div>';
+  $("edClose").onclick = () => { box.hidden = true; editNr = null; };
+  $("edSave").onclick = saveEdit;
+  box.scrollIntoView({block:"nearest"});
+}
+function saveEdit(){
+  const c = findCase(editNr);
+  const fase = Number($("edFase").value), dato = $("edDato").value, aarsag = $("edAarsag").value.trim();
+  const faseSkift = fase !== c.fase, datoSkift = !faseSkift && dato !== c.dato && !!dato;
+  if (datoSkift && c.dato && parse(dato) > parse(c.dato) && !aarsag){ $("edMsg").textContent = "Skriv en årsag, når datoen rykkes. Det er en designregel."; return; }
+  const gammel = c.dato;
+  c.venter = $("edVenter").value; c.handling = $("edHandling").value.trim(); c.pl = $("edPl").value;
+  if (faseSkift){ c.fase = fase; c.dato = dato; c.opr = dato; c.aarsag = ""; }
+  else { if (datoSkift && !c.opr) c.opr = gammel || dato; c.dato = dato; c.aarsag = aarsag; }
+  c.opd = iso(today());
+  let msg = "Gemt. Ingen SMS, fordi hverken fase eller dato er ændret.";
+  if (faseSkift){
+    const t = c.fase === 7 ? "Solée: Ordre " + c.nr + " er nu i drift. Tak for samarbejdet. Ved fejl, ring og vælg tast 1."
+      : "Solée: Ordre " + c.nr + " er nu i fase " + c.fase + " af 7: " + PHASES[c.fase-1].toLowerCase() + ". Næste trin: " + nextOf(c).toLowerCase() + (c.dato ? ", forventet " + shortDate(c.dato) : "") + ". Du får besked, hvis datoen ændrer sig.";
+    sendSms(c.tlf, t, "fase", c.nr); msg = "Gemt. SMS om faseskift sendt (lag 2).";
+  } else if (datoSkift){
+    const t = "Solée: Datoen for " + nextOf(c).toLowerCase() + " på ordre " + c.nr + " er ændret" + (gammel ? " fra " + shortDate(gammel) : "") + " til " + shortDate(c.dato) + "." + (c.aarsag ? " Årsag: " + c.aarsag + "." : "") + " Du får besked, hvis noget ændrer sig igen.";
+    sendSms(c.tlf, t, "dato", c.nr); msg = "Gemt. SMS om ændret dato sendt (lag 2).";
+  }
+  renderCases(); openEdit(c.nr); $("edMsg").textContent = msg;
+}
+function renderAutoSms(){
+  const rows = SMS.filter(s => s.kind === "fase" || s.kind === "dato").slice().reverse();
+  $("autoSmsTable").innerHTML = rows.length ? "<thead><tr><th>Tid</th><th>Ordre</th><th>Type</th><th>Besked</th></tr></thead><tbody>" + rows.map(s => '<tr><td class="num">' + pad(s.ts.getHours()) + ":" + pad(s.ts.getMinutes()) + '</td><td class="num">' + s.nr + "</td><td>" + (s.kind === "fase" ? "Faseskift" : "Ændret dato") + "</td><td>" + esc(s.text) + "</td></tr>").join("") + "</tbody>"
+    : '<tr><td class="muted">Ingen automatiske SMS endnu. Tryk Ret på en sag, og skift fase eller dato.</td></tr>';
+}
+function renderSms(){
+  const ph = currentPhone();
+  const mine = SMS.filter(s => s.to === ph || (call && call.kase && s.to === call.kase.tlf) || (call && call.pending && s.to === call.pending.tlf));
+  const list = $("phoneSms");
+  list.innerHTML = mine.length ? mine.slice().reverse().map(s => '<div class="sms"><div class="meta"><span>Solée</span><span>' + (s.to === ph ? "" : "til ordrens nummer · ") + pad(s.ts.getHours()) + ":" + pad(s.ts.getMinutes()) + "</span></div>" + esc(s.text) + "</div>").join("") : '<div class="empty-dark">Ingen beskeder til dette nummer endnu.</div>';
+  const unread = Math.max(0, mine.length - seenSms);
+  $("smsBadge").hidden = unread === 0 || !$("phoneSms").hidden; $("smsBadge").textContent = unread;
+  if (!$("phoneSms").hidden) seenSms = mine.length;
+}
+function showPhoneTab(t){
+  $("ptCall").setAttribute("aria-selected", t === "call"); $("ptSms").setAttribute("aria-selected", t === "sms");
+  $("phoneCall").hidden = t !== "call"; $("phoneSms").hidden = t !== "sms";
+  $("phoneCall").style.display = t === "call" ? "flex" : "none";
+  renderSms();
+}
+
+/* ---------- scenarier og vidensgrundlag ---------- */
+function renderScenarios(){
+  $("scenarioCards").innerHTML = SCEN.map(s => {
+    const c = s.nr ? findCase(s.nr) : null;
+    return '<div class="card"><div class="row" style="justify-content:space-between"><span class="chip info">' + s.id + '</span><span class="chip plain">Forventet: ' + OUT[s.forventet].lbl + "</span></div><h3>" + esc(s.titel) + '</h3><p class="q">”' + esc(s.opgave) + "”</p>" +
+      '<p class="muted" style="font-size:.82rem">' + esc(s.hvorfor) + '</p><div class="foot"><span class="muted" style="font-size:.8rem">Ringer som ' + (c ? esc(c.kunde) + " · " + c.nr : "ukendt nummer") + '</span><button class="btn small primary" data-sc="' + s.id + '">Start</button></div></div>';
+  }).join("");
+}
+$("scenarioCards").addEventListener("click", e => { const b = e.target.closest("[data-sc]"); if (b) startScenario(b.dataset.sc); });
+function startScenario(id){
+  if (call) endCall();
+  activeScenario = SCEN.find(s => s.id === id);
+  const c = activeScenario.nr ? findCase(activeScenario.nr) : null;
+  $("callerSel").value = c ? c.tlf : UNKNOWN;
+  seenSms = SMS.filter(s => s.to === $("callerSel").value).length;
+  renderBanner(); renderSms();
+  $("scenarioBanner").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function renderBanner(){
+  const b = $("scenarioBanner");
+  if (!activeScenario){ b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = '<div class="row" style="justify-content:space-between"><span class="eyebrow">Opgave til testpersonen · ' + activeScenario.id + '</span><button class="btn small" id="scEnd">Afslut scenarie</button></div><div class="task">' + esc(activeScenario.opgave) + '</div><div class="muted" style="font-size:.82rem">Ring op, når testpersonen er klar. Hjælp ikke undervejs.</div>';
+  $("scEnd").onclick = () => { activeScenario = null; renderBanner(); };
+}
+function renderFaq(){
+  $("faqTable").innerHTML = "<thead><tr><th>Spørgsmål</th><th>Svar</th><th>Nøgleord</th><th>Kilde eller status</th></tr></thead><tbody>" +
+    FAQ.map(f => "<tr><td><b>" + esc(f.q) + "</b>" + (f.action ? '<div><span class="chip warn">' + ({tekniker:"Stiller videre til tekniker", pm:"Henviser til projektleder", status:"Henviser til status"}[f.action]) + "</span></div>" : "") + "</td><td>" + esc(f.a) + '</td><td class="muted" style="font-size:.8rem">' + esc(f.kw.join(", ")) + "</td><td>" + (/^Bilag|Virksomhed/.test(f.kilde) ? '<span class="chip ok">' : '<span class="chip warn">') + esc(f.kilde) + "</span></td></tr>").join("") +
+    '<tr><td><b>Klage, økonomi, aftale</b></td><td>Går altid til en medarbejder.</td><td class="muted" style="font-size:.8rem">' + esc(ESCALATE.join(", ")) + '</td><td><span class="chip warn">Designregel</span></td></tr></tbody>';
+  $("askChips").innerHTML = FAQ.slice(0, 8).map(f => '<button type="button">' + esc(f.q) + "</button>").join("") + '<button type="button">Jeg vil klage over min faktura</button><button type="button">Kan I fjerne affaldet bagefter?</button>';
+}
+$("askChips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
+$("askForm").addEventListener("submit", e => { e.preventDefault(); ask($("askInput").value); });
+
+/* ---------- faner og indstillinger ---------- */
+$("wsTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  document.querySelectorAll("#wsTabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll(".tabpanel").forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab);
+  store("sl_tab", b.dataset.tab);
+});
+function initSettings(){
+  $("setStale").value = SET.stale; $("setRepeat").value = SET.repeat; $("setCode").value = SET.code ? "1" : "0";
+  $("setAudio").value = SET.audioOnly ? "1" : "0"; $("setTones").value = SET.tones ? "1" : "0";
+  const save = () => {
+    SET.stale = Math.max(1, Number($("setStale").value) || 14); SET.repeat = Math.max(1, Number($("setRepeat").value) || 7); SET.code = $("setCode").value === "1";
+    SET.audioOnly = $("setAudio").value === "1"; SET.tones = $("setTones").value === "1";
+    store("sl_settings", SET); renderCases(); voiceLabel();
+  };
+  ["setStale","setRepeat","setCode","setAudio","setTones"].forEach(id => $(id).addEventListener("change", save));
+}
+$("btnVoice").addEventListener("click", () => { SET.voice = !SET.voice; if (!SET.voice) stopSpeech(); store("sl_settings", SET); voiceLabel(); });
+$("btnAudio").addEventListener("click", () => { SET.audioOnly = !SET.audioOnly; store("sl_settings", SET); voiceLabel(); });
+$("btnReset").addEventListener("click", () => {
+  const b = $("btnReset");
+  if (b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Bekræft nulstilling"; setTimeout(() => { b.dataset.confirm = ""; b.textContent = "Nulstil testdata"; }, 4000); return; }
+  b.dataset.confirm = ""; b.textContent = "Nulstil testdata";
+  CASES = fixtures(); PL = PL0.map(p => ({...p})); SMS = []; seenSms = 0; $("editBox").hidden = true;
+  renderPl(); renderCases(); renderAutoSms(); renderSms(); renderScenarios();
+});
+$("ptCall").addEventListener("click", () => showPhoneTab("call"));
+$("ptSms").addEventListener("click", () => showPhoneTab("sms"));
+$("btnCall").addEventListener("click", startCall);
+$("btnEnd").addEventListener("click", endCall);
+$("callerSel").addEventListener("change", () => { seenSms = 0; renderSms(); });
+document.addEventListener("keydown", e => {
+  if (!call || e.target.closest("input,textarea,select")) return;
+  if (/^[0-9*#]$/.test(e.key)){ e.preventDefault(); press(e.key); }
+});
+
+/* ---------- start ---------- */
+function boot(){
+  buildKeypad(); setKeysEnabled(false); renderPhases(); renderPl(); renderCases(); renderAutoSms(); renderFaq(); renderScenarios(); renderSms(); initSettings(); renderLog(); renderStoreInfo();
+  $("clock").textContent = clock(); setInterval(() => $("clock").textContent = clock(), 15000);
+  const tab = store("sl_tab"); if (tab){ const b = document.querySelector('#wsTabs [data-tab="' + tab + '"]'); if (b) b.click(); }
+  voiceLabel();
+  initVoice();
+  if (window.speechSynthesis){ try { speechSynthesis.onvoiceschanged = () => { if (voiceEngine !== "claude") initVoice(); }; } catch(e){} }
+  connectDb();
+  (async () => { try { downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch(e){ downloads = null; } })();
+}
+async function connectDb(){
+  const timer = setTimeout(() => { if (dbState === "connecting"){ dbState = "local"; renderStoreInfo(); } }, 10000);
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch(e){ db = null; }
+  if (!db){ clearTimeout(timer); dbState = "local"; renderStoreInfo(); return; }
+  db.collection("opkald").orderBy("tid", "desc").limit(500).onSnapshot(snap => {
+    clearTimeout(timer); dbState = "db"; renderStoreInfo();
+    const locals = logRows.filter(r => r._local);
+    logRows = locals.concat(snap.docs.map(d => Object.assign({id:d.id}, d.data())));
+    renderLog();
+  }, err => { clearTimeout(timer); dbState = "local"; db = null; renderStoreInfo("Databasen svarede ikke (" + (err && err.code || "fejl") + "). Opkald gemmes kun i denne visning."); });
+}
+boot();
+})();
+</script>
+
+</body></html>
